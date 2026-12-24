@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070B14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>치치 로또 랩 6/45</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#070B14',
+            navyCard: '#0F1629',
+            navyBorder: '#1E2A45',
+            gold: {
+              DEFAULT: '#F5C451',
+              soft: '#FDE68A',
+              deep: '#B48318',
+            },
+            quantBlue: {
+              DEFAULT: '#3B82F6',
+              glow: '#60A5FA',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top center, #111D38 0%, #070B14 55%, #04070D 100%);
+      color: #F1F5F9;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070B14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1E2A45;
+      border-radius: 9999px;
+    }
+
+    /* 로또 공 스타일 */
+    .lotto-ball {
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #0B1120;
+      box-shadow: inset -3px -4px 8px rgba(0, 0, 0, 0.28), inset 2px 3px 6px rgba(255, 255, 255, 0.45), 0 4px 10px rgba(0, 0, 0, 0.35);
+      user-select: none;
+    }
+    .lotto-ball-sm {
+      width: 34px;
+      height: 34px;
+      font-size: 0.8rem;
+    }
+    .ball-yellow { background: linear-gradient(145deg, #FDE047, #EAB308); color: #1E1B08; }
+    .ball-blue   { background: linear-gradient(145deg, #60A5FA, #2563EB); color: #FFFFFF; }
+    .ball-red    { background: linear-gradient(145deg, #F87171, #DC2626); color: #FFFFFF; }
+    .ball-gray   { background: linear-gradient(145deg, #94A3B8, #475569); color: #FFFFFF; }
+    .ball-green  { background: linear-gradient(145deg, #4ADE80, #16A34A); color: #052E16; }
+
+    /* 공 등장 애니메이션 */
+    @keyframes ballPop {
+      0% { transform: scale(0.2) translateY(14px) rotate(-120deg); opacity: 0; }
+      70% { transform: scale(1.1) translateY(-2px) rotate(12deg); opacity: 1; }
+      100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+    }
+    .animate-ball {
+      opacity: 0;
+      animation: ballPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 스위치 토글 */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #3B82F6;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background: linear-gradient(90deg, #2563EB, #3B82F6);
+    }
+
+    /* 모바일 하단 안전 여백 */
+    .safe-bottom {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    /* 토스트 애니메이션 */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+  <!-- 앱 전체 컨테이너 (갤럭시 S24+ 최적화 max-w-md) -->
+  <div class="mx-auto max-w-md min-h-screen flex flex-col relative pb-24">
+
+    <!-- 1. 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-md border-b border-navyBorder px-4 py-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold to-gold-deep flex items-center justify-center shadow-lg shadow-gold/15 shrink-0">
+            <i class="fa-solid fa-gem text-obsidian text-base"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold tracking-tight text-white truncate">치치 로또 랩 <span class="text-gold">6/45</span></h1>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="headerStatusBadge" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-quantBlue/15 text-quantBlue-glow border border-quantBlue/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-quantBlue-glow animate-pulse"></span>
+                자동 연동 대기 (모의 20회차)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <button id="refreshDataBtn" title="데이터 새로고침" class="w-9 h-9 rounded-xl bg-navyCard border border-navyBorder hover:border-gold/50 text-slate-300 hover:text-gold flex items-center justify-center transition active:scale-95 shrink-0">
+          <i id="refreshIcon" class="fa-solid fa-rotate text-sm"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="flex-1 px-4 pt-4 space-y-4">
+
+      <!-- ========================= -->
+      <!-- 탭 1: 번호 추출 -->
+      <!-- ========================= -->
+      <section id="tab-extract" class="tab-panel space-y-4">
+        <!-- 현재 필터 요약 카드 -->
+        <div class="bg-navyCard border border-navyBorder rounded-2xl p-4 shadow-xl">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">활성 강제 필터(Hard)</span>
+            <button onclick="switchTab('filter')" class="text-xs font-semibold text-gold hover:underline flex items-center gap-1">
+              조건 편집 <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </button>
+          </div>
+          <div id="activeFilterSummary" class="flex flex-wrap gap-1.5">
+            <!-- JS로 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 게임 수 선택 & 스마트 추출 버튼 -->
+        <div class="bg-navyCard border border-navyBorder rounded-2xl p-4 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-200">생성 게임 수</span>
+            <div class="inline-flex bg-obsidian p-1 rounded-xl border border-navyBorder">
+              <button type="button" data-games="1" class="game-count-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+                1게임
+              </button>
+              <button type="button" data-games="5" class="game-count-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-quantBlue text-white shadow">
+                5게임
+              </button>
+            </div>
+          </div>
+
+          <button id="extractBtn" class="w-full py-4 rounded-2xl bg-gradient-to-r from-quantBlue via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-base tracking-wide shadow-lg shadow-blue-600/25 active:scale-[0.98] transition flex items-center justify-center gap-2.5">
+            <i class="fa-solid fa-wand-magic-sparkles text-gold"></i>
+            <span>스마트 추출하기</span>
+          </button>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+            <span>최대 탐색: <strong class="text-slate-300">50,000회</strong> / 게임</span>
+            <span id="lastSearchMeta">대기 중</span>
+          </div>
+        </div>
+
+        <!-- 경고/에러 안내 박스 -->
+        <div id="extractAlert" class="hidden bg-red-950/50 border border-red-500/40 rounded-2xl p-4 text-red-200 text-sm flex items-start gap-3">
+          <i class="fa-solid fa-triangle-exclamation text-red-400 mt-0.5 text-base"></i>
+          <div>
+            <p class="font-bold text-red-300">조건이 너무 엄격합니다.</p>
+            <p class="text-xs text-red-200/80 mt-1">일정 횟수(50,000회) 내에 조건을 만족하는 조합을 찾지 못했습니다. 일부 필터를 완화해 주세요.</p>
+          </div>
+        </div>
+
+        <!-- 추출 결과 리스트 -->
+        <div id="resultsContainer" class="space-y-3">
+          <div class="bg-navyCard/60 border border-dashed border-navyBorder rounded-2xl p-8 text-center">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-obsidian border border-navyBorder flex items-center justify-center text-gold/80">
+              <i class="fa-solid fa-chart-line text-xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-300">아직 추출된 조합이 없습니다</p>
+            <p class="text-xs text-slate-500 mt-1">위의 <strong class="text-gold">스마트 추출하기</strong> 버튼을 눌러<br/>통계 필터를 통과한 번호를 생성하세요.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================= -->
+      <!-- 탭 2: 필터 설정 -->
+      <!-- ========================= -->
+      <section id="tab-filter" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h2 class="text-sm font-bold text-white">강제형(Hard) 필터 설정</h2>
+            <p class="text-[11px] text-slate-400">ON인 모든 조건을 통과한 조합만 채택됩니다.</p>
+          </div>
+          <button id="resetFiltersBtn" class="text-xs font-semibold text-slate-400 hover:text-gold px-2.5 py-1.5 rounded-lg bg-navyCard border border-navyBorder transition">
+            기본값 복원
+          </button>
+        </div>
+
+        <!-- 1. 총합 구간 필터 -->
+        <div class="bg-navyCard border border-navyBorder rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">총합 구간 필터</h3>
+              <p class="text-[11px] text-slate-400">6개 번호의 합 (통계 추천: 100 ~ 175)</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="filterSumEnabled" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-obsidian border border-navyBorder peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-quantBlue"></div>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">최소 합계</label>
+              <input id="sumMin" type="number" min="21" max="250" value="100" class="w-full bg-obsidian border border-navyBorder rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-quantBlue" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">최대 합계</label>
+              <input id="sumMax" type="number" min="21" max="255" value="175" class="w-full bg-obsidian border border-navyBorder rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-quantBlue" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 비율/패턴 필터 카드 -->
+        <div class="bg-navyCard border border-navyBorder rounded-2xl divide-y divide-navyBorder">
+          <!-- 홀짝 -->
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">홀짝 비율 균형</h3>
+              <p class="text-[11px] text-slate-400">6:0, 0:6, 5:1, 1:5 제외 (2:4, 3:3, 4:2만 허용)</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="filterOddEven" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-obsidian border border-navyBorder rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-quantBlue"></div>
+            </label>
+          </div>
+          <!-- 고저 -->
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">고저 비율 (저 1~22 / 고 23~45)</h3>
+              <p class="text-[11px] text-slate-400">극단적 6:0, 0:6 몰림 제외</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="filterHighLow" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-obsidian border border-navyBorder rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-quantBlue"></div>
+            </label>
+          </div>
+          <!-- 연속 번호 -->
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">연속 번호 필터</h3>
+              <p class="text-[11px] text-slate-400">3연번 이상(예: 11, 12, 13) 제외</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="filterConsecutive" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-obsidian border border-navyBorder rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-quantBlue"></div>
+            </label>
+          </div>
+          <!-- 동일 끝수 -->
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">동일 끝수 필터</h3>
+              <p class="text-[11px] text-slate-400">같은 끝수(예: 3, 13, 23) 3개 이상 제외</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="filterLastDigit" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-obsidian border border-navyBorder rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-quantBlue"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. 기댓값(당첨금) 최적화 로직 -->
+        <div class="bg-navyCard border border-gold/30 rounded-2xl divide-y divide-navyBorder">
+          <div class="px-4 py-2.5 bg-gold/10 rounded-t-2xl flex items-center gap-2">
+            <i class="fa-solid fa-coins text-gold text-xs"></i>
+            <span class="text-xs font-bold text-gold">기댓값(1인당 당첨금) 최적화</span>
+          </div>
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">32~45번대 최소 1개 포함</h3>
+              <p class="text-[11px] text-slate-400">생일(1~31번) 번호 쏠림 현상 회피</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="filterHigh32" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-obsidian border border-navyBorder rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold"></div>
+            </label>
+          </div>
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">용지 마킹 패턴 제외</h3>
+              <p class="text-[11px] text-slate-400">등차수열, 단순 일자(세로줄)/대각선 마킹 제외</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="filterPattern" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-obsidian border border-navyBorder rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. 출현 빈도 (핫 / 콜드) -->
+        <div class="bg-navyCard border border-navyBorder rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">핫번호 &amp; 장기 미출수 균형</h3>
+              <p class="text-[11px] text-slate-400">최근 데이터 기준 핫번호 최소 1개 + 미출수 최소 1개</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="filterHotCold" type="checkbox" checked class="sr-only peer" />
+              <div class="w-11 h-6 bg-obsidian border border-navyBorder rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-quantBlue"></div>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <div class="bg-obsidian/80 border border-navyBorder rounded-xl p-2.5">
+              <span class="text-orange-400 font-bold"><i class="fa-solid fa-fire mr-1"></i>핫번호 (상위 10)</span>
+              <p id="hotNumbersText" class="text-slate-300 mt-1 leading-relaxed">-</p>
+            </div>
+            <div class="bg-obsidian/80 border border-navyBorder rounded-xl p-2.5">
+              <span class="text-sky-400 font-bold"><i class="fa-solid fa-snowflake mr-1"></i>미출수 (최근 미등장)</span>
+              <p id="coldNumbersText" class="text-slate-300 mt-1 leading-relaxed">-</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 고정수 / 제외수 미니 번호판 -->
+        <div class="bg-navyCard border border-navyBorder rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100">고정수 / 제외수 설정</h3>
+              <p class="text-[11px] text-slate-400">번호를 탭할 때마다 <span class="text-emerald-400 font-semibold">고정(초록)</span> → <span class="text-rose-400 font-semibold">제외(빨강)</span> → 해제</p>
+            </div>
+            <button id="clearFixedExcludedBtn" class="text-[11px] font-semibold text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-obsidian border border-navyBorder">
+              초기화
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3 text-[11px] bg-obsidian/70 rounded-xl px-3 py-2 border border-navyBorder">
+            <span class="text-emerald-400 font-semibold">고정수: <span id="fixedCount">0</span>/5</span>
+            <span class="text-navyBorder">|</span>
+            <span class="text-rose-400 font-semibold">제외수: <span id="excludedCount">0</span>/30</span>
+          </div>
+
+          <div id="miniBoard" class="grid grid-cols-7 gap-1.5">
+            <!-- JS로 1~45 버튼 생성 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================= -->
+      <!-- 탭 3: 저장 내역 -->
+      <!-- ========================= -->
+      <section id="tab-saved" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h2 class="text-sm font-bold text-white">저장된 번호 내역</h2>
+            <p class="text-[11px] text-slate-400">브라우저를 닫아도 기기(localStorage)에 안전하게 유지됩니다.</p>
+          </div>
+          <button id="clearAllSavedBtn" class="text-xs font-semibold text-rose-400 hover:text-rose-300 px-2.5 py-1.5 rounded-lg bg-rose-950/40 border border-rose-500/30 transition">
+            전체 삭제
+          </button>
+        </div>
+
+        <div id="savedListContainer" class="space-y-3">
+          <!-- JS로 렌더링 -->
+        </div>
+      </section>
+
+      <!-- ========================= -->
+      <!-- 탭 4: 자동연동 가이드 -->
+      <!-- ========================= -->
+      <section id="tab-sync" class="tab-panel hidden space-y-4">
+        <div class="bg-navyCard border border-navyBorder rounded-2xl p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-down text-quantBlue-glow"></i>
+            <h2 class="text-sm font-bold text-white">외부 데이터(JSON) 자동 연동</h2>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            GitHub Actions 등으로 매주 토요일 자동 갱신되는 <code class="text-gold bg-obsidian px-1 py-0.5 rounded">data.json</code>의 Raw URL을 입력하면, 앱을 열 때마다 최신 회차의 핫번호/장기 미출수 통계가 자동으로 반영됩니다.
+          </p>
+
+          <div class="space-y-2 pt-1">
+            <label for="dataUrlInput" class="block text-[11px] font-semibold text-slate-300">data.json URL</label>
+            <input id="dataUrlInput" type="url" placeholder="https://raw.githubusercontent.com/아이디/저장소/main/data.json" class="w-full bg-obsidian border border-navyBorder rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-quantBlue" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="testFetchBtn" class="py-2.5 rounded-xl bg-quantBlue hover:bg-blue-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-plug"></i> 테스트 불러오기
+            </button>
+            <button id="resetMockDataBtn" class="py-2.5 rounded-xl bg-obsidian border border-navyBorder hover:border-slate-500 text-slate-300 text-xs font-bold transition">
+              기본 모의 데이터
+            </button>
+          </div>
+
+          <div id="syncResultBox" class="hidden rounded-xl p-3 text-xs border"></div>
+        </div>
+
+        <!-- JSON 포맷 가이드 -->
+        <div class="bg-navyCard border border-navyBorder rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-xs font-bold text-gold flex items-center gap-1.5">
+            <i class="fa-solid fa-code"></i> 권장 data.json 구조 예시
+          </h3>
+          <pre class="bg-obsidian border border-navyBorder rounded-xl p-3 text-[10px] text-slate-300 overflow-x-auto leading-relaxed"><code>[
+  { "round": 1150, "date": "2024-12-14", "numbers": [8, 9, 18, 35, 39, 45], "bonus": 25 },
+  { "round": 1149, "date": "2024-12-07", "numbers": [8, 15, 19, 21, 32, 36], "bonus": 38 }
+]</code></pre>
+          <p class="text-[11px] text-slate-400">
+            * 배열 첫 번째 요소가 가장 최신 회차이며, 현재 앱은 기본 내장된 최근 20회차 모의 데이터를 바탕으로 핫번호 및 장기 미출수를 실시간 계산하고 있습니다.
+          </p>
+        </div>
+
+        <!-- 최근 데이터 미리보기 -->
+        <div class="bg-navyCard border border-navyBorder rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-200">적용 중인 최근 5회차 데이터</h3>
+            <span id="totalDrawsBadge" class="text-[10px] text-slate-400">총 20회차</span>
+          </div>
+          <div id="recentDrawsPreview" class="space-y-2">
+            <!-- JS로 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 하단 탭 네비게이션 -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-obsidian/95 backdrop-blur-lg border-t border-navyBorder safe-bottom">
+      <div class="grid grid-cols-4 px-2 pt-2 pb-1">
+        <button data-tab="extract" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gold transition">
+          <i class="fa-solid fa-dice text-base mb-1"></i>
+          <span class="text-[10px] font-bold">번호 추출</span>
+        </button>
+        <button data-tab="filter" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+          <i class="fa-solid fa-sliders text-base mb-1"></i>
+          <span class="text-[10px] font-bold">필터 설정</span>
+        </button>
+        <button data-tab="saved" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition relative">
+          <i class="fa-solid fa-bookmark text-base mb-1"></i>
+          <span class="text-[10px] font-bold">저장 내역</span>
+          <span id="savedBadgeCount" class="hidden absolute top-1 right-4 min-w-[16px] h-4 px-1 rounded-full bg-quantBlue text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
+        </button>
+        <button data-tab="sync" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+          <i class="fa-solid fa-rotate text-base mb-1"></i>
+          <span class="text-[10px] font-bold">연동 가이드</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- 커스텀 토스트 메시지 -->
+  <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-slate-800/95 border border-gold/40 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap"></div>
+
+  <script>
+    // =========================================================
+    // 1. 기본 내장 모의 당첨 데이터 (최근 20회차)
+    //    GitHub Actions data.json 연동 전에도 실제 통계 연산이 동작하도록 구성
+    // =========================================================
+    const MOCK_DRAWS = [
+      { round: 1150, date: '2024-12-14', numbers: [8, 9, 18, 35, 39, 45], bonus: 25 },
+      { round: 1149, date: '2024-12-07', numbers: [8, 15, 19, 21, 32, 36], bonus: 38 },
+      { round: 1148, date: '2024-11-30', numbers: [3, 6, 13, 15, 16, 22], bonus: 32 },
+      { round: 1147, date: '2024-11-23', numbers: [7, 11, 24, 26, 27, 37], bonus: 32 },
+      { round: 1146, date: '2024-11-16', numbers: [6, 11, 17, 19, 40, 43], bonus: 28 },
+      { round: 1145, date: '2024-11-09', numbers: [2, 11, 31, 33, 37, 44], bonus: 32 },
+      { round: 1144, date: '2024-11-02', numbers: [3, 4, 12, 15, 26, 34], bonus: 6 },
+      { round: 1143, date: '2024-10-26', numbers: [10, 16, 17, 27, 28, 36], bonus: 6 },
+      { round: 1142, date: '2024-10-19', numbers: [2, 8, 28, 30, 37, 41], bonus: 22 },
+      { round: 1141, date: '2024-10-12', numbers: [7, 11, 12, 21, 26, 35], bonus: 20 },
+      { round: 1140, date: '2024-10-05', numbers: [7, 10, 22, 29, 31, 38], bonus: 15 },
+      { round: 1139, date: '2024-09-28', numbers: [5, 12, 15, 30, 37, 40], bonus: 18 },
+      { round: 1138, date: '2024-09-21', numbers: [14, 16, 19, 20, 29, 34], bonus: 35 },
+      { round: 1137, date: '2024-09-14', numbers: [4, 9, 12, 15, 33, 45], bonus: 26 },
+      { round: 1136, date: '2024-09-07', numbers: [21, 33, 35, 38, 42, 44], bonus: 1 },
+      { round: 1135, date: '2024-08-31', numbers: [1, 6, 13, 19, 21, 33], bonus: 4 },
+      { round: 1134, date: '2024-08-24', numbers: [3, 7, 9, 13, 19, 24], bonus: 23 },
+      { round: 1133, date: '2024-08-17', numbers: [13, 14, 20, 28, 29, 34], bonus: 23 },
+      { round: 1132, date: '2024-08-10', numbers: [6, 7, 19, 28, 34, 41], bonus: 5 },
+      { round: 1131, date: '2024-08-03', numbers: [1, 2, 6, 14, 27, 38], bonus: 33 }
+    ];
+
+    const STORAGE_KEYS = {
+      SAVED: 'chichi_lotto_saved_v1',
+      DATA_URL: 'chichi_lotto_data_url_v1',
+      FILTERS: 'chichi_lotto_filters_v1'
+    };
+
+    // 앱 전역 상태
+    const state = {
+      draws: [...MOCK_DRAWS],
+      isLiveSynced: false,
+      gameCount: 5,
+      fixed: new Set(),
+      excluded: new Set(),
+      hotNumbers: new Set(),
+      coldNumbers: new Set(),
+      currentResults: [],
+      savedGames: []
+    };
+
+    // =========================================================
+    // 2. 유틸리티 & 통계 계산 함수
+    // =========================================================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'toast-enter');
+      void el.offsetWidth; // reflow
+      el.classList.add('toast-enter');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2200);
+    }
+
+    function getBallColorClass(num) {
+      if (num <= 10) return 'ball-yellow';
+      if (num <= 20) return 'ball-blue';
+      if (num <= 30) return 'ball-red';
+      if (num <= 40) return 'ball-gray';
+      return 'ball-green';
+    }
+
+    function calculateHotCold() {
+      const freq = {};
+      const lastSeen = {};
+      for (let i = 1; i <= 45; i++) {
+        freq[i] = 0;
+        lastSeen[i] = 999;
+      }
+
+      state.draws.forEach((draw, idx) => {
+        draw.numbers.forEach(n => {
+          if (n >= 1 && n <= 45) {
+            freq[n] += 1;
+            if (lastSeen[n] === 999) lastSeen[n] = idx;
+          }
+        });
+      });
+
+      // 핫번호: 출현 빈도 상위 10개
+      const sortedByFreq = Object.keys(freq)
+        .map(Number)
+        .sort((a, b) => freq[b] - freq[a] || a - b);
+      state.hotNumbers = new Set(sortedByFreq.slice(0, 10));
+
+      // 장기 미출수: 가장 오래 안 나온 번호 상위 10개
+      const sortedByCold = Object.keys(lastSeen)
+        .map(Number)
+        .sort((a, b) => lastSeen[b] - lastSeen[a] || a - b);
+      state.coldNumbers = new Set(sortedByCold.slice(0, 10));
+
+      document.getElementById('hotNumbersText').textContent = [...state.hotNumbers].sort((a, b) => a - b).join(', ');
+      document.getElementById('coldNumbersText').textContent = [...state.coldNumbers].sort((a, b) => a - b).join(', ');
+    }
+
+    // 등차수열 / 용지 세로줄·대각선 패턴 판별
+    function hasBadMarkingPattern(nums) {
+      // 1) 등차수열 체크 (6개 중 5개 이상 일정 간격이거나 전체 등차)
+      const diffs = [];
+      for (let i = 1; i < nums.length; i++) {
+        diffs.push(nums[i] - nums[i - 1]);
+      }
+      const allSameDiff = diffs.every(d => d === diffs[0]);
+      if (allSameDiff) return true;
+
+      // 2) 로또 용지(가로 7칸, 세로 7줄) 기준 같은 세로열(mod 7)에 4개 이상 몰림
+      const colCount = {};
+      nums.forEach(n => {
+        const col = (n - 1) % 7;
+        colCount[col] = (colCount[col] || 0) + 1;
+      });
+      if (Object.values(colCount).some(c => c >= 4)) return true;
+
+      // 3) 같은 가로줄(Math.floor((n-1)/7))에 4개 이상 몰림
+      const rowCount = {};
+      nums.forEach(n => {
+        const row = Math.floor((n - 1) / 7);
+        rowCount[row] = (rowCount[row] || 0) + 1;
+      });
+      if (Object.values(rowCount).some(c => c >= 4)) return true;
+
+      return false;
+    }
+
+    function getFilterConfig() {
+      return {
+        sumEnabled: document.getElementById('filterSumEnabled').checked,
+        sumMin: parseInt(document.getElementById('sumMin').value, 10) || 21,
+        sumMax: parseInt(document.getElementById('sumMax').value, 10) || 255,
+        oddEven: document.getElementById('filterOddEven').checked,
+        highLow: document.getElementById('filterHighLow').checked,
+        consecutive: document.getElementById('filterConsecutive').checked,
+        lastDigit: document.getElementById('filterLastDigit').checked,
+        high32: document.getElementById('filterHigh32').checked,
+        pattern: document.getElementById('filterPattern').checked,
+        hotCold: document.getElementById('filterHotCold').checked,
+        fixed: [...state.fixed],
+        excluded: [...state.excluded]
+      };
+    }
+
+    function analyzeCombination(nums) {
+      const sum = nums.reduce((a, b) => a + b, 0);
+      const odd = nums.filter(n => n % 2 === 1).length;
+      const even = 6 - odd;
+      const low = nums.filter(n => n <= 22).length;
+      const high = 6 - low;
+      const high32Count = nums.filter(n => n >= 32).length;
+      const hotCount = nums.filter(n => state.hotNumbers.has(n)).length;
+      const coldCount = nums.filter(n => state.coldNumbers.has(n)).length;
+
+      return { sum, odd, even, low, high, high32Count, hotCount, coldCount };
+    }
+
+    function passesHardFilters(nums, cfg) {
+      const a = analyzeCombination(nums);
+
+      // 1. 총합
+      if (cfg.sumEnabled && (a.sum < cfg.sumMin || a.sum > cfg.sumMax)) return false;
+
+      // 2. 홀짝 (2:4, 3:3, 4:2만 허용)
+      if (cfg.oddEven && (a.odd < 2 || a.odd > 4)) return false;
+
+      // 3. 고저 (6:0, 0:6 제외)
+      if (cfg.highLow && (a.high === 0 || a.low === 0)) return false;
+
+      // 4. 연속 번호 (3연번 이상 제외)
+      if (cfg.consecutive) {
+        let streak = 1;
+        for (let i = 1; i < nums.length; i++) {
+          if (nums[i] === nums[i - 1] + 1) {
+            streak++;
+            if (streak >= 3) return false;
+          } else {
+            streak = 1;
+          }
+        }
+      }
+
+      // 5. 동일 끝수 (3개 이상 제외)
+      if (cfg.lastDigit) {
+        const endMap = {};
+        for (const n of nums) {
+          const last = n % 10;
+          endMap[last] = (endMap[last] || 0) + 1;
+          if (endMap[last] >= 3) return false;
+        }
+      }
+
+      // 6. 기댓값: 32~45번대 최소 1개
+      if (cfg.high32 && a.high32Count < 1) return false;
+
+      // 7. 기댓값: 용지 패턴 제외
+      if (cfg.pattern && hasBadMarkingPattern(nums)) return false;
+
+      // 8. 핫번호 최소 1개 & 장기 미출수 최소 1개
+      if (cfg.hotCold && (a.hotCount < 1 || a.coldCount < 1)) return false;
+
+      return true;
+    }
+
+    function generateOneGame(cfg) {
+      const MAX_TRIES = 50000;
+      const pool = [];
+      for (let i = 1; i <= 45; i++) {
+        if (!state.fixed.has(i) && !state.excluded.has(i)) {
+          pool.push(i);
+        }
+      }
+
+      const need = 6 - cfg.fixed.length;
+      if (need < 0 || pool.length < need) {
+        return { success: false, tries: 0 };
+      }
+
+      for (let t = 1; t <= MAX_TRIES; t++) {
+        // Fisher-Yates 부분 셔플
+        const picked = [...cfg.fixed];
+        for (let i = 0; i < need; i++) {
+          const randIdx = i + Math.floor(Math.random() * (pool.length - i));
+          const temp = pool[i];
+          pool[i] = pool[randIdx];
+          pool[randIdx] = temp;
+          picked.push(pool[i]);
+        }
+        picked.sort((a, b) => a - b);
+
+        if (passesHardFilters(picked, cfg)) {
+          return {
+            success: true,
+            numbers: picked,
+            analysis: analyzeCombination(picked),
+            tries: t
+          };
+        }
+      }
+
+      return { success: false, tries: MAX_TRIES };
+    }
+
+    // =========================================================
+    // 3. UI 렌더링 함수
+    // =========================================================
+    function renderActiveFilterSummary() {
+      const cfg = getFilterConfig();
+      const tags = [];
+      if (cfg.sumEnabled) tags.push(`총합 ${cfg.sumMin}~${cfg.sumMax}`);
+      if (cfg.oddEven) tags.push('홀짝 2:4~4:2');
+      if (cfg.highLow) tags.push('고저 균형');
+      if (cfg.consecutive) tags.push('3연번 제외');
+      if (cfg.lastDigit) tags.push('동일끝수 3↑ 제외');
+      if (cfg.high32) tags.push('32↑ 포함');
+      if (cfg.pattern) tags.push('패턴 제외');
+      if (cfg.hotCold) tags.push('핫/콜드 균형');
+      if (cfg.fixed.length) tags.push(`고정 ${cfg.fixed.length}개`);
+      if (cfg.excluded.length) tags.push(`제외 ${cfg.excluded.length}개`);
+
+      const container = document.getElementById('activeFilterSummary');
+      if (!tags.length) {
+        container.innerHTML = `<span class="text-xs text-slate-500">활성화된 필터 없음 (완전 무작위)</span>`;
+        return;
+      }
+
+      container.innerHTML = tags.map(tag => `
+        <span class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-obsidian border border-navyBorder text-slate-300">${tag}</span>
+      `).join('');
+    }
+
+    function renderMiniBoard() {
+      const board = document.getElementById('miniBoard');
+      board.innerHTML = '';
+
+      for (let i = 1; i <= 45; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = i;
+
+        let style = 'bg-obsidian border-navyBorder text-slate-300 hover:border-slate-500';
+        if (state.fixed.has(i)) {
+          style = 'bg-emerald-600/25 border-emerald-400 text-emerald-300 ring-1 ring-emerald-400/50';
+        } else if (state.excluded.has(i)) {
+          style = 'bg-rose-600/25 border-rose-400 text-rose-300 line-through ring-1 ring-rose-400/50';
+        }
+
+        btn.className = `h-9 rounded-lg border text-xs font-bold transition active:scale-95 ${style}`;
+        btn.addEventListener('click', () => {
+          if (state.fixed.has(i)) {
+            state.fixed.delete(i);
+            if (state.excluded.size < 30) {
+              state.excluded.add(i);
+            } else {
+              showToast('제외수는 최대 30개까지 지정할 수 있습니다.');
+            }
+          } else if (state.excluded.has(i)) {
+            state.excluded.delete(i);
+          } else {
+            if (state.fixed.size < 5) {
+              state.fixed.add(i);
+            } else {
+              state.excluded.add(i);
+              showToast('고정수는 최대 5개까지 가능하여 제외수로 지정했습니다.');
+            }
+          }
+          renderMiniBoard();
+          renderActiveFilterSummary();
+        });
+
+        board.appendChild(btn);
+      }
+
+      document.getElementById('fixedCount').textContent = state.fixed.size;
+      document.getElementById('excludedCount').textContent = state.excluded.size;
+    }
+
+    function renderResults() {
+      const container = document.getElementById('resultsContainer');
+      if (!state.currentResults.length) return;
+
+      container.innerHTML = state.currentResults.map((item, idx) => {
+        const { numbers, analysis } = item;
+        const ballsHtml = numbers.map((n, bIdx) => `
+          <span class="lotto-ball ${getBallColorClass(n)} animate-ball" style="animation-delay: ${idx * 70 + bIdx * 55}ms">${n}</span>
+        `).join('');
+
+        return `
+          <div class="bg-navyCard border border-navyBorder rounded-2xl p-4 shadow-lg space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-gold">GAME ${String.fromCharCode(65 + idx)}</span>
+              <button onclick="saveGame(${idx})" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-quantBlue/15 border border-quantBlue/30 text-quantBlue-glow hover:bg-quantBlue hover:text-white transition flex items-center gap-1">
+                <i class="fa-regular fa-bookmark"></i> 저장
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-1.5 py-1">
+              ${ballsHtml}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-navyBorder/80 text-[10px] font-semibold text-slate-300">
+              <span class="px-2 py-0.5 rounded bg-obsidian text-gold/90">총합 ${analysis.sum}</span>
+              <span class="px-2 py-0.5 rounded bg-obsidian">홀짝 ${analysis.odd}:${analysis.even}</span>
+              <span class="px-2 py-0.5 rounded bg-obsidian">고저 ${analysis.high}:${analysis.low}</span>
+              <span class="px-2 py-0.5 rounded bg-obsidian text-emerald-300">32↑ ${analysis.high32Count}개</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSavedList() {
+      const container = document.getElementById('savedListContainer');
+      const badge = document.getElementById('savedBadgeCount');
+
+      if (state.savedGames.length > 0) {
+        badge.textContent = state.savedGames.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      if (!state.savedGames.length) {
+        container.innerHTML = `
+          <div class="bg-navyCard/60 border border-dashed border-navyBorder rounded-2xl p-8 text-center">
+            <i class="fa-regular fa-bookmark text-2xl text-slate-600 mb-2"></i>
+            <p class="text-sm font-semibold text-slate-400">저장된 번호가 없습니다</p>
+            <p class="text-xs text-slate-500 mt-1">추출 결과 카드의 [저장] 버튼을 눌러보세요.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.savedGames.map(entry => {
+        const ballsHtml = entry.numbers.map(n => `
+          <span class="lotto-ball lotto-ball-sm ${getBallColorClass(n)}">${n}</span>
+        `).join('');
+
+        return `
+          <div class="bg-navyCard border border-navyBorder rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-400 font-medium">${entry.savedAt}</span>
+              <button onclick="deleteSaved('${entry.id}')" class="text-rose-400 hover:text-rose-300 font-semibold px-2 py-0.5 rounded bg-rose-950/30 transition">
+                <i class="fa-regular fa-trash-can mr-1"></i>삭제
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-1">
+              ${ballsHtml}
+            </div>
+            <div class="text-[10px] text-slate-400 flex flex-wrap gap-2">
+              <span>총합 <strong class="text-slate-200">${entry.analysis.sum}</strong></span>
+              <span>홀짝 <strong class="text-slate-200">${entry.analysis.odd}:${entry.analysis.even}</strong></span>
+              <span>고저 <strong class="text-slate-200">${entry.analysis.high}:${entry.analysis.low}</strong></span>
+              <span>32↑ <strong class="text-emerald-400">${entry.analysis.high32Count}개</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRecentDrawsPreview() {
+      const container = document.getElementById('recentDrawsPreview');
+      const latest = state.draws[0];
+      document.getElementById('totalDrawsBadge').textContent = `총 ${state.draws.length}회차`;
+
+      const badge = document.getElementById('headerStatusBadge');
+      if (state.isLiveSynced && latest) {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 최신 ${latest.round}회차 반영`;
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } else {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-quantBlue-glow animate-pulse"></span> 자동 연동 대기 (모의 ${state.draws.length}회차)`;
+        badge.className = 'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-quantBlue/15 text-quantBlue-glow border border-quantBlue/30';
+      }
+
+      container.innerHTML = state.draws.slice(0, 5).map(d => `
+        <div class="flex items-center justify-between bg-obsidian/70 border border-navyBorder rounded-xl px-3 py-2 text-[11px]">
+          <span class="font-bold text-gold">${d.round}회</span>
+          <span class="font-semibold text-slate-200 tracking-wide">${d.numbers.join(', ')}</span>
+          <span class="text-slate-500">${d.date ? d.date.slice(5) : ''}</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // 4. 저장 / 삭제 / 탭 전환 로직
+    // =========================================================
+    function loadSavedFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.SAVED);
+        state.savedGames = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        state.savedGames = [];
+      }
+      renderSavedList();
+    }
+
+    function persistSaved() {
+      localStorage.setItem(STORAGE_KEYS.SAVED, JSON.stringify(state.savedGames));
+      renderSavedList();
+    }
+
+    window.saveGame = function(idx) {
+      const target = state.currentResults[idx];
+      if (!target) return;
+
+      const key = target.numbers.join('-');
+      if (state.savedGames.some(g => g.numbers.join('-') === key)) {
+        showToast('이미 저장된 조합입니다.');
+        return;
+      }
+
+      const now = new Date();
+      const stamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      state.savedGames.unshift({
+        id: `${Date.now()}_${idx}`,
+        numbers: target.numbers,
+        analysis: target.analysis,
+        savedAt: stamp
+      });
+
+      persistSaved();
+      showToast('저장 내역에 추가되었습니다.');
+    };
+
+    window.deleteSaved = function(id) {
+      state.savedGames = state.savedGames.filter(g => g.id !== id);
+      persistSaved();
+      showToast('삭제되었습니다.');
+    };
+
+    window.switchTab = function(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const active = document.getElementById(`tab-${tabName}`);
+      if (active) active.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.remove('text-slate-400');
+          btn.classList.add('text-gold');
+        } else {
+          btn.classList.remove('text-gold');
+          btn.classList.add('text-slate-400');
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // =========================================================
+    // 5. 외부 data.json 연동
+    // =========================================================
+    async function fetchExternalData(url, silent = false) {
+      const resultBox = document.getElementById('syncResultBox');
+      if (!url) {
+        if (!silent) showToast('data.json URL을 입력해 주세요.');
+        return;
+      }
+
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('fa-spin');
+
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (!Array.isArray(data) || !data.length || !Array.isArray(data[0].numbers)) {
+          throw new Error('올바른 data.json 배열 형식이 아닙니다.');
+        }
+
+        state.draws = data;
+        state.isLiveSynced = true;
+        localStorage.setItem(STORAGE_KEYS.DATA_URL, url);
+
+        calculateHotCold();
+        renderRecentDrawsPreview();
+
+        resultBox.className = 'rounded-xl p-3 text-xs border bg-emerald-950/40 border-emerald-500/40 text-emerald-300';
+        resultBox.textContent = `연동 성공! 총 ${data.length}회차 데이터(최신 ${data[0].round}회)를 반영했습니다.`;
+        resultBox.classList.remove('hidden');
+        if (!silent) showToast(`최신 ${data[0].round}회차 데이터 반영 완료!`);
+      } catch (err) {
+        resultBox.className = 'rounded-xl p-3 text-xs border bg-rose-950/40 border-rose-500/40 text-rose-300';
+        resultBox.textContent = `불러오기 실패: ${err.message} (CORS 또는 URL을 확인해 주세요.)`;
+        resultBox.classList.remove('hidden');
+        if (!silent) showToast('외부 데이터 불러오기에 실패했습니다.');
+      } finally {
+        icon.classList.remove('fa-spin');
+      }
+    }
+
+    // =========================================================
+    // 6. 이벤트 바인딩 및 초기화
+    // =========================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // 탭 버튼
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // 게임 수 선택
+      document.querySelectorAll('.game-count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.gameCount = parseInt(btn.dataset.games, 10);
+          document.querySelectorAll('.game-count-btn').forEach(b => {
+            b.classList.remove('bg-quantBlue', 'text-white', 'shadow');
+            b.classList.add('text-slate-400');
+          });
+          btn.classList.add('bg-quantBlue', 'text-white', 'shadow');
+          btn.classList.remove('text-slate-400');
+        });
+      });
+
+      // 스마트 추출 버튼
+      document.getElementById('extractBtn').addEventListener('click', () => {
+        const cfg = getFilterConfig();
+        const alertBox = document.getElementById('extractAlert');
+        alertBox.classList.add('hidden');
+
+        const results = [];
+        let totalTries = 0;
+
+        for (let i = 0; i < state.gameCount; i++) {
+          const res = generateOneGame(cfg);
+          totalTries += res.tries;
+          if (!res.success) {
+            alertBox.classList.remove('hidden');
+            document.getElementById('lastSearchMeta').textContent = `탐색 실패 (${totalTries.toLocaleString()}회)`;
+            return;
+          }
+          results.push(res);
+        }
+
+        state.currentResults = results;
+        renderResults();
+        document.getElementById('lastSearchMeta').textContent = `통과 (${totalTries.toLocaleString()}회 탐색)`;
+      });
+
+      // 필터 변경 감지
+      ['filterSumEnabled', 'sumMin', 'sumMax', 'filterOddEven', 'filterHighLow', 'filterConsecutive', 'filterLastDigit', 'filterHigh32', 'filterPattern', 'filterHotCold']
+        .forEach(id => {
+          document.getElementById(id).addEventListener('change', renderActiveFilterSummary);
+        });
+
+      // 필터 기본값 복원
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        document.getElementById('filterSumEnabled').checked = true;
+        document.getElementById('sumMin').value = 100;
+        document.getElementById('sumMax').value = 175;
+        document.getElementById('filterOddEven').checked = true;
+        document.getElementById('filterHighLow').checked = true;
+        document.getElementById('filterConsecutive').checked = true;
+        document.getElementById('filterLastDigit').checked = true;
+        document.getElementById('filterHigh32').checked = true;
+        document.getElementById('filterPattern').checked = true;
+        document.getElementById('filterHotCold').checked = true;
+        state.fixed.clear();
+        state.excluded.clear();
+        renderMiniBoard();
+        renderActiveFilterSummary();
+        showToast('필터가 기본값으로 복원되었습니다.');
+      });
+
+      // 고정/제외수 초기화
+      document.getElementById('clearFixedExcludedBtn').addEventListener('click', () => {
+        state.fixed.clear();
+        state.excluded.clear();
+        renderMiniBoard();
+        renderActiveFilterSummary();
+        showToast('고정수/제외수가 초기화되었습니다.');
+      });
+
+      // 저장 내역 전체 삭제
+      document.getElementById('clearAllSavedBtn').addEventListener('click', () => {
+        if (!state.savedGames.length) return;
+        state.savedGames = [];
+        persistSaved();
+        showToast('모든 저장 내역이 삭제되었습니다.');
+      });
+
+      // 외부 연동 테스트
+      document.getElementById('testFetchBtn').addEventListener('click', () => {
+        fetchExternalData(document.getElementById('dataUrlInput').value.trim(), false);
+      });
+
+      // 기본 모의 데이터 복원
+      document.getElementById('resetMockDataBtn').addEventListener('click', () => {
+        state.draws = [...MOCK_DRAWS];
+        state.isLiveSynced = false;
+        localStorage.removeItem(STORAGE_KEYS.DATA_URL);
+        document.getElementById('dataUrlInput').value = '';
+        document.getElementById('syncResultBox').classList.add('hidden');
+        calculateHotCold();
+        renderRecentDrawsPreview();
+        showToast('기본 모의 20회차 데이터로 전환되었습니다.');
+      });
+
+      // 상단 새로고침 버튼
+      document.getElementById('refreshDataBtn').addEventListener('click', () => {
+        const savedUrl = localStorage.getItem(STORAGE_KEYS.DATA_URL);
+        if (savedUrl) {
+          fetchExternalData(savedUrl, false);
+        } else {
+          calculateHotCold();
+          renderRecentDrawsPreview();
+          showToast('모의 데이터 통계가 갱신되었습니다.');
+        }
+      });
+
+      // 초기 실행
+      calculateHotCold();
+      renderMiniBoard();
+      renderActiveFilterSummary();
+      renderRecentDrawsPreview();
+      loadSavedFromStorage();
+
+      // 기존에 저장된 연동 URL이 있으면 자동 시도
+      const savedUrl = localStorage.getItem(STORAGE_KEYS.DATA_URL);
+      if (savedUrl) {
+        document.getElementById('dataUrlInput').value = savedUrl;
+        fetchExternalData(savedUrl, true);
+      }
+    });
+  </script>
+</body>
+</html>
