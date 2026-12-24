@@ -1130,7 +1130,7 @@
 
       // 상단 새로고침 버튼
       document.getElementById('refreshDataBtn').addEventListener('click', () => {
-        const savedUrl = localStorage.getItem(STORAGE_KEYS.DATA_URL);
+       const savedUrl = localStorage.getItem(STORAGE_KEYS.DATA_URL) || "https://raw.githubusercontent.com/mmmksc-creator/chichi-lotto/main/data.json";
         if (savedUrl) {
           fetchExternalData(savedUrl, false);
         } else {
