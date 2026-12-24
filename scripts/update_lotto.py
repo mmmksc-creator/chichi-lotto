@@ -1,7 +1,6 @@
 import json
 import os
 import urllib.request
-from datetime import datetime
 
 DATA_PATH = "data.json"
 API_URL = "https://www.dhlottery.co.kr/common.do?method=getLottoNumber&drwNo={}"
@@ -14,13 +13,12 @@ def fetch_draw(drw_no):
             data = json.loads(res.read().decode("utf-8"))
             if data.get("returnValue") == "success":
                 return {
-                    "drwNo": data["drwNo"],
-                    "drwNoDate": data["drwNoDate"],
+                    "round": data["drwNo"],
+                    "date": data["drwNoDate"],
                     "numbers": [
                         data["drwtNo1"], data["drwtNo2"], data["drwtNo3"],
                         data["drwtNo4"], data["drwtNo5"], data["drwtNo6"]
-                    ],
-                    "bnusNo": data["bnusNo"]
+                    ]
                 }
     except Exception as e:
         print(f"{drw_no}회차 조회 오류: {e}")
@@ -29,13 +27,14 @@ def fetch_draw(drw_no):
 def load_existing():
     if os.path.exists(DATA_PATH):
         with open(DATA_PATH, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {"updatedAt": "", "draws": []}
+            data = json.load(f)
+            if isinstance(data, list):
+                return data
+    return []
 
 def main():
-    store = load_existing()
-    draws = store.get("draws", [])
-    existing_nos = {d["drwNo"] for d in draws}
+    draws = load_existing()
+    existing_nos = {d["round"] for d in draws if "round" in d}
 
     start_no = max(existing_nos) + 1 if existing_nos else 1200
     current_no = start_no
@@ -46,19 +45,14 @@ def main():
         if not result:
             break
         draws.append(result)
-        print(f"✅ {current_no}회차 추가 완료: {result['numbers']} + {result['bnusNo']}")
+        print(f"✅ {current_no}회차 추가 완료: {result['numbers']}")
         added += 1
         current_no += 1
 
-    if added > 0 or not os.path.exists(DATA_PATH):
-        draws.sort(key=lambda x: x["drwNo"], reverse=True)
-        store = {
-            "updatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "latestDrwNo": draws[0]["drwNo"] if draws else 0,
-            "draws": draws
-        }
+    if added > 0 or not os.path.exists(DATA_PATH) or len(draws) == 0:
+        draws.sort(key=lambda x: x["round"], reverse=True)
         with open(DATA_PATH, "w", encoding="utf-8") as f:
-            json.dump(store, f, ensure_ascii=False, indent=2)
+            json.dump(draws, f, ensure_ascii=False, indent=2)
         print(f"총 {added}개 회차 업데이트 완료.")
     else:
         print("이미 최신 회차입니다.")
